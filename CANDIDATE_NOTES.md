@@ -96,7 +96,24 @@ Must consider:
     - Add checks to not create a new invoice every time.
         - Add a check to ensure that existing invoices cannot recieve new line items.
 
+### Invoice List
 
+This endpoint needs to return all invoices for the current month, for the current users' company.
+
+- I can borrow the serialiser and the parsing functionality for billing run. This functionity is known to work, so why not.
+    - Rename the serialiser to be more generic.
+
+Need to provide the following shape:
+
+```json
+[
+    {"id": "1", "name": "name"}
+]
+```
+
+I think I will add the name in here, and tweak the front-end for a better user experience.
+
+I ended up not needing the date parsing functions.
 
 ## Next Steps
 
