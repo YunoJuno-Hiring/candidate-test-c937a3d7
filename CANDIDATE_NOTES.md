@@ -73,7 +73,6 @@ JSON Shape:
     ],
     "balance_due": 500.00
 }
-
 ```
 
 ### Billing Run View - Before Email
@@ -114,6 +113,29 @@ Need to provide the following shape:
 I think I will add the name in here, and tweak the front-end for a better user experience.
 
 I ended up not needing the date parsing functions.
+
+### Invoice Detail
+
+- Write a serializer to take an Invoice and emit the JSON in the following shape:
+```json
+{
+    "id": 1,
+    "company_id": 1,
+    "company_name": "",
+    "freelancer_name": "",
+    "freelancer_id": 1,
+    "invoice_period": "2026-12",
+    "line_items": [
+        {
+            "date": "2026-12-05",
+            "hours_worked": "8",
+            "day_rate": 500.00,
+        }
+    ],
+    "balance_due": 500.00
+}
+```
+- Tweak the URL to take in a UUID. That way we can avoid having to check the UUID. We can leverage a Django built-in feature for that.
 
 ## Next Steps
 
