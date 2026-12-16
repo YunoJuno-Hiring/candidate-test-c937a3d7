@@ -46,7 +46,8 @@ class BillingRunView(APIView):
             for timesheet in TimesheetEntry.objects.filter(
                 contract__company=request.user.company_admin.company,
                 date__gte=month_date,
-                date__lt=next_month
+                date__lt=next_month,
+                status=TimesheetEntry.STATUS_APPROVED,
             ).prefetch_related():
                 invoice, created = Invoice.objects.get_or_create(
                     date=serialized_data.validated_data["month"],
