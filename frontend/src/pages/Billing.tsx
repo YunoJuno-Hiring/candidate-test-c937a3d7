@@ -108,7 +108,7 @@ export default function Billing() {
               <tbody className="divide-y divide-slate-100">
                 {invoicesQuery.data.map((inv) => (
                   <tr key={String(inv.id)}>
-                    <td className="px-4 py-3 text-slate-700">{String(inv.id)}</td>
+                    <td className="px-4 py-3 text-slate-700">{String(inv.name)}</td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         to={`/billing/invoices/${String(inv.id)}`}
