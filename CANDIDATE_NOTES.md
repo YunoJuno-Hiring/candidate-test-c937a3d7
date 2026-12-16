@@ -135,7 +135,19 @@ I ended up not needing the date parsing functions.
     "balance_due": 500.00
 }
 ```
+I needed to write 2 - one for the invoice and one for the invoice line item.
+
 - Tweak the URL to take in a UUID. That way we can avoid having to check the UUID. We can leverage a Django built-in feature for that.
+
+### Email
+
+To send the emails, I need to render the Invoice as JSON and send it to both company and freelancer.
+- This could be done as 1 email with the freelancer or the company BCCd in. For privacy reasons, I will send this to the company and BCC in the freelancer. 
+- Reducing the number of emails being sent will be beneficial cost wise, but also for the ability to retry the email.
+
+- The email will need to be sent in the billing process - but a background task would be easier.
+
+- Have a table to register failed email sends.
 
 ## Next Steps
 
