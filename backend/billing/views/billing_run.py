@@ -2,13 +2,14 @@ import datetime
 import io
 
 from contracts.models import TimesheetEntry
+from rest_framework import status
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from billing.models import BillingRun, Invoice, InvoiceLineItem
-from billing.serializers import BillingRunSerializer
+from billing.serializers import APIMonthSerializer
 
 
 class BillingRunView(APIView):
@@ -25,16 +26,16 @@ class BillingRunView(APIView):
         ```
         """
         json_body = JSONParser().parse(io.BytesIO(request.body))
-        serialised_data = BillingRunSerializer(data=json_body)
+        serialized_data = APIMonthSerializer(data=json_body)
 
-        if not serialised_data.is_valid():
+        if not serialized_data.is_valid():
             return Response({
                 'run_id': 'stub',
                 'invoices_generated': 0,
                 'status': 'completed',
-            }, 400)
+            }, status.HTTP_400_BAD_REQUEST)
 
-        month_date = parse_date(serialised_data.validated_data["month"])
+        month_date = parse_date(serialized_data.validated_data["month"])
         next_month = calculate_next_month_start(month_date)
 
         billing_run = BillingRun.objects.create(user=request.user)
@@ -46,7 +47,7 @@ class BillingRunView(APIView):
             date__lt=next_month
         ).prefetch_related():
             invoice, created = Invoice.objects.get_or_create(
-                date=serialised_data.validated_data["month"],
+                date=serialized_data.validated_data["month"],
                 contract=timesheet.contract,
                 defaults={
                     "billing_run": billing_run
@@ -69,7 +70,7 @@ class BillingRunView(APIView):
                 }
             )
 
-        status_code = 201 if len(created_contract_ids) > 0 else 200
+        status_code = status.HTTP_201_CREATED if len(created_contract_ids) > 0 else status.HTTP_200_OK
         return Response({
             'run_id': billing_run.id,
             'invoices_generated': billing_run.invoices.count(),
