@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 
-class BillingRunSerializer(serializers.Serializer):
+class APIMonthSerializer(serializers.Serializer):
     """The serialiser for the Billing Run Body.
 
     This only contains a Month. This should be in the format YYYY-DD.

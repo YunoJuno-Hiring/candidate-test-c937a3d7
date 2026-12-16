@@ -4,18 +4,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 
-from billing.views.billing_run import BillingRunView, parse_date, calculate_next_month_start
-from billing.models import Invoice
+from billing.views.billing_run import BillingRunView
+from billing.views.invoice_list import InvoiceListView
 
 # --- Stub endpoints ---
 # These exist so the wired billing UI behaves correctly. The real monthly
 # billing run is part of Task B.
-
-class InvoiceListView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        return Response([])
 
 
 class InvoiceDetailView(APIView):
