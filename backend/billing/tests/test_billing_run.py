@@ -38,6 +38,7 @@ def test_multiple_requests_remain_idempotent(admin_client, submitted_entry):
     "202601",
     "2026-15",
     "2026-44",
+    "",
 ])
 def test_errors_on_invalid_dates(test_input, admin_client, submitted_entry):
     """Ensure that invalid dates error instead of creating invoices."""

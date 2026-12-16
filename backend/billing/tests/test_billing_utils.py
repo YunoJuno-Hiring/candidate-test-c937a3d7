@@ -24,6 +24,7 @@ def test_parse_date_correct_dates(test_input: str, expected_output: datetime.dat
     "202601",
     "2026-15",
     "2026-44",
+    "",
 ])
 def test_parse_date_errors_on_malformed_date(test_input: str):
     """Ensure that the malformed dates create an error."""
