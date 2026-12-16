@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     'contracts',
     'billing',
     'webhooks',
+    'django_tasks'
 ]
 
 MIDDLEWARE = [
@@ -79,6 +80,8 @@ EMAIL_PORT = config('EMAIL_PORT', default=1025, cast=int)
 EMAIL_USE_TLS = False
 EMAIL_USE_SSL = False
 
+DEFAULT_FROM_EMAIL = config('EMAIL_FROM_ADDR', default='noreply@yunojuno.test')
+
 STATIC_URL = '/static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -86,3 +89,10 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
+
+# Task Backend - Immediate backend for now.
+TASKS = {
+    "default": {
+        "BACKEND": "django_tasks.backends.immediate.ImmediateBackend"
+    }
+}
