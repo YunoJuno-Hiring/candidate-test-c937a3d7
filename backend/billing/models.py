@@ -2,6 +2,7 @@ import uuid
 
 from django.db import models
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext_lazy as _
 
 from contracts.models import Contract, TimesheetEntry
 
@@ -111,3 +112,23 @@ class InvoiceLineItem(models.Model):
         """Show the String representation of the model."""
         return f"Line Item {self.date} for {self.invoice}"
 
+
+class EmailStatus(models.Model):
+    """Track the email status.
+    
+    This table tracks the number of tries an email has at sending,
+    which invoice it was for and its current status.
+    """
+    STATUS_READY = "ready"
+    STATUS_SENT = "sent"
+    STATUS_ERROR = "error"
+    STATUS_CHOICES = [
+        (STATUS_READY, _("Ready")),
+        (STATUS_SENT, _("Sent")),
+        (STATUS_ERROR, _("Error")),
+    ]
+
+    invoice = models.OneToOneField(Invoice, on_delete=models.CASCADE, null=False)
+    tries = models.IntegerField()
+    status = models.CharField(choices=STATUS_CHOICES)
+    
