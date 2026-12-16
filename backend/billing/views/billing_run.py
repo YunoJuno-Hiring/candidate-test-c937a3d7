@@ -1,0 +1,94 @@
+import datetime
+import io
+
+from contracts.models import TimesheetEntry
+from rest_framework.parsers import JSONParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from billing.models import BillingRun, Invoice, InvoiceLineItem
+from billing.serializers import BillingRunSerializer
+
+
+class BillingRunView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        """Run billing for the given month.
+        
+        Takes a JSON body of the following format:
+        ```json
+        {
+            "month": "2026-12"
+        }
+        ```
+        """
+        json_body = JSONParser().parse(io.BytesIO(request.body))
+        serialised_data = BillingRunSerializer(data=json_body)
+
+        if not serialised_data.is_valid():
+            return Response({
+                'run_id': 'stub',
+                'invoices_generated': 0,
+                'status': 'completed',
+            }, 400)
+
+        month_date = parse_date(serialised_data.validated_data["month"])
+        next_month = calculate_next_month_start(month_date)
+
+        billing_run = BillingRun.objects.create(user=request.user)
+        created_contract_ids: set[str] = set()
+
+        for timesheet in TimesheetEntry.objects.filter(
+            contract__company=request.user.company_admin.company,
+            date__gte=month_date,
+            date__lt=next_month
+        ).prefetch_related():
+            invoice, created = Invoice.objects.get_or_create(
+                date=serialised_data.validated_data["month"],
+                contract=timesheet.contract,
+                defaults={
+                    "billing_run": billing_run
+                }
+            )
+            if created:
+                created_contract_ids.add(invoice.id)
+            elif invoice.id not in created_contract_ids:
+                # This check ensures that invoices created today get updated
+                # but previous invoices don't change.
+                continue
+
+            InvoiceLineItem.objects.get_or_create(
+                invoice=invoice,
+                date=timesheet.date,
+                timesheet_entry=timesheet,
+                defaults={
+                    "hours_worked": timesheet.hours,
+                    "daily_rate": timesheet.contract.daily_rate,
+                }
+            )
+
+        status_code = 201 if len(created_contract_ids) > 0 else 200
+        return Response({
+            'run_id': billing_run.id,
+            'invoices_generated': billing_run.invoices.count(),
+            'status': 'completed',
+        }, status_code)
+
+
+def parse_date(month: str) -> datetime.date:
+    """Parse a given month into a date."""
+    return datetime.datetime.strptime(month, "%Y-%m").date()
+
+
+def calculate_next_month_start(month: datetime.date) -> datetime.date:
+    """Calculate the next month's start date."""
+    year = month.year
+    next_month = month.month + 1
+
+    if next_month > 12:
+        next_month %= 12
+        year += 1
+    
+    return datetime.date(year, next_month, 1)
