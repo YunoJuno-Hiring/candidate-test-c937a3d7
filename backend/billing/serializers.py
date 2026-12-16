@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from billing.models import Invoice, InvoiceLineItem
+
 
 class APIMonthSerializer(serializers.Serializer):
     """The serialiser for the Billing Run Body.
@@ -41,3 +43,34 @@ class APIMonthSerializer(serializers.Serializer):
             )
 
         return value
+
+
+class LineItemSerializer(serializers.ModelSerializer):
+    """Serialise a Line Item into the correct shape."""
+    daily_rate = serializers.FloatField()
+    
+    class Meta:
+        model = InvoiceLineItem
+        fields = [
+            "date",
+            "daily_rate",
+            "hours_worked",
+        ]
+
+
+class InvoiceSerializer(serializers.ModelSerializer):
+    """Serialise the Invoice into the correct shape."""
+    line_items = LineItemSerializer(many=True)
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "company_id",
+            "company_name",
+            "freelancer_id",
+            "freelancer_name",
+            "invoice_period",
+            "line_items",
+            "balance_due",
+        ]

@@ -52,6 +52,38 @@ class Invoice(models.Model):
         """Show the String representation of the model."""
         return f"Invoice: {self.date} - {self.contract.freelancer.name} @ {self.contract.company.name}"
 
+    @property
+    def company_id(self) -> int:
+        """Get the company ID for this invoice."""
+        return self.contract.company.id
+    
+    @property
+    def company_name(self) -> str:
+        """Get the company name for this invoice."""
+        return self.contract.company.name
+    
+    @property
+    def freelancer_id(self) -> int:
+        """Get the freelancer id for this invoice."""
+        return self.contract.freelancer.id
+
+    @property
+    def freelancer_name(self) -> str:
+        """Get the freelancer name for this invoice."""
+        return self.contract.freelancer.name
+    
+    @property
+    def invoice_period(self) -> str:
+        """Get the period this invoice is for."""
+        return self.date
+
+    @property
+    def balance_due(self):
+        """Get the freelancer name for this invoice."""
+        return float(sum([
+            li.daily_rate for li in self.line_items.all()
+        ]))
+
 
 class InvoiceLineItem(models.Model):
     """The invoice line item database table.
@@ -74,7 +106,7 @@ class InvoiceLineItem(models.Model):
         related_name="line_item",
     )
     created = models.DateTimeField(auto_now_add=True)
-
+    
     def __str__(self) -> str:
         """Show the String representation of the model."""
         return f"Line Item {self.date} for {self.invoice}"
