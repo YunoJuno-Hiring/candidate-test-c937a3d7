@@ -2,15 +2,16 @@ import datetime
 import io
 
 from contracts.models import TimesheetEntry
+from django.db import transaction
 from rest_framework import status
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from billing.models import BillingRun, Invoice, InvoiceLineItem
+from billing.models import BillingRun, Invoice, InvoiceLineItem, EmailStatus
 from billing.serializers import APIMonthSerializer
-
+from billing.tasks import send_email_invoice
 
 class BillingRunView(APIView):
     permission_classes = [IsAuthenticated]
@@ -39,38 +40,42 @@ class BillingRunView(APIView):
         next_month = calculate_next_month_start(month_date)
 
         billing_run = BillingRun.objects.create(user=request.user)
-        created_contract_ids: set[str] = set()
+        created_invoice_ids: set[str] = set()
 
-        for timesheet in TimesheetEntry.objects.filter(
-            contract__company=request.user.company_admin.company,
-            date__gte=month_date,
-            date__lt=next_month
-        ).prefetch_related():
-            invoice, created = Invoice.objects.get_or_create(
-                date=serialized_data.validated_data["month"],
-                contract=timesheet.contract,
-                defaults={
-                    "billing_run": billing_run
-                }
-            )
-            if created:
-                created_contract_ids.add(invoice.id)
-            elif invoice.id not in created_contract_ids:
-                # This check ensures that invoices created today get updated
-                # but previous invoices don't change.
-                continue
+        with transaction.atomic():
+            for timesheet in TimesheetEntry.objects.filter(
+                contract__company=request.user.company_admin.company,
+                date__gte=month_date,
+                date__lt=next_month
+            ).prefetch_related():
+                invoice, created = Invoice.objects.get_or_create(
+                    date=serialized_data.validated_data["month"],
+                    contract=timesheet.contract,
+                    defaults={
+                        "billing_run": billing_run
+                    }
+                )
+                if created:
+                    created_invoice_ids.add(invoice.id)
+                elif invoice.id not in created_invoice_ids:
+                    # This check ensures that invoices created today get updated
+                    # but previous invoices don't change.
+                    continue
 
-            InvoiceLineItem.objects.get_or_create(
-                invoice=invoice,
-                date=timesheet.date,
-                timesheet_entry=timesheet,
-                defaults={
-                    "hours_worked": timesheet.hours,
-                    "daily_rate": timesheet.contract.daily_rate,
-                }
-            )
+                InvoiceLineItem.objects.get_or_create(
+                    invoice=invoice,
+                    date=timesheet.date,
+                    timesheet_entry=timesheet,
+                    defaults={
+                        "hours_worked": timesheet.hours,
+                        "daily_rate": timesheet.contract.daily_rate,
+                    }
+                )
 
-        status_code = status.HTTP_201_CREATED if len(created_contract_ids) > 0 else status.HTTP_200_OK
+        for new_invoice in created_invoice_ids:
+            send_email_invoice.enqueue(id=str(new_invoice))
+
+        status_code = status.HTTP_201_CREATED if len(created_invoice_ids) > 0 else status.HTTP_200_OK
         return Response({
             'run_id': billing_run.id,
             'invoices_generated': billing_run.invoices.count(),

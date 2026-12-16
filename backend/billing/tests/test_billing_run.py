@@ -1,6 +1,8 @@
+
+from django.core import mail
 import pytest
 
-from billing.models import Invoice
+from billing.models import Invoice, EmailStatus
 
 
 @pytest.mark.django_db
@@ -14,6 +16,10 @@ def test_valid_month_creates_invoice(admin_client, submitted_entry):
     
     invoice = total_invoices.first()
     assert invoice.line_items.count() == 1
+
+    assert len(mail.outbox) == 1
+    email_status = EmailStatus.objects.get()
+    assert email_status.status == EmailStatus.STATUS_SENT
 
 
 @pytest.mark.django_db
@@ -31,6 +37,7 @@ def test_multiple_requests_remain_idempotent(admin_client, submitted_entry):
 
     total_invoices = Invoice.objects.all()
     assert total_invoices.count() == 1
+
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("test_input", [
